@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <link rel="stylesheet" href="../../jquery/jquery/jquery-ui.css">
+    <script src="../../jquery/jquery/jquery.js"></script>
+    <script src="../../jquery/jquery/jquery-ui.js"></script>
+    <style>
+        #tab1 div {
+            display: inline-block;
+            vertical-align: top;
+            padding: 10px;
+            margin: 10px;
+            text-align: center;
+            min-height: 250px;
+
+            /*border: 2px solid #ccc;*/
+        }
+
+        #tab1 div:nth-child(1) {
+            border-right: 2px solid gray;
+        }
+
+        #tab1 div ul {
+            padding: 0;
+            list-style: none;
+        }
+
+        #tab1 div ul li {
+            border: 1px solid gray;
+            padding: 7px;
+            cursor: pointer;
+            margin: 2px;
+        }
+
+        .ui-widget-header {
+            border: 1px solid lightskyblue;
+            background: #2187c6;
+        }
+
+        .listi {
+            min-height: 100px;
+        }
+
+        .kopce {
+            background: darkslategray;
+            color: white;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div id="tabs">
+    <ul>
+        <li><a href="#tab1">Продавница</a></li>
+        <li><a href="#tab2">Сметка</a></li>
+    </ul>
+    <div id="tab1">
+        <div>
+            <p><b>Производи</b></p>
+            <ul class="listi" id="list1">
+                <li cena="1200" kategorija="Обувки">Патики</li>
+                <li cena="650" kategorija="Облека">Маица</li>
+                <li cena="1800" kategorija="Облека">Јакна</li>
+                <li cena="300" kategorija="Додатоци">Капа</li>
+                <li cena="900" kategorija="Додатоци">Ранец</li>
+
+            </ul>
+
+            <button id="add" class="kopce">Додади нов производ</button>
+            <div id="modalDodaj">
+
+
+                <p>Име <input id="nameNew"></p>
+                <p>Цена<input id="cenaNew"></p>
+
+            </div>
+        </div>
+
+        <div>
+            <p><b>Кошничка</b></p>
+            <ul class="listi" id="list2">
+
+            </ul>
+        </div>
+
+    </div>
+
+
+    <div id="tab2">
+        <p id="vkupno"></p>
+        <div id="progress"></div>
+        <p id="iskoristen"></p>
+
+    </div>
+
+    <div id="modalen">
+        <p>Внеси количина</p>
+        <input id="inputKolicina">
+    </div>
+
+</div>
+
+</body>
+
+<script>
+    $(document).ready(function () {
+
+        $("#progress").progressbar({
+            max: 100,
+            value: 0
+        });
+
+        let proizvod = null;
+
+        $("#tabs").tabs({
+            activate: function (event, ui) {
+                if (ui.newPanel.attr("id") == "tab2") {
+
+                    let vkupno = 0;
+
+                    $("#list2 li").each(function () {
+                        let cena = Number($(this).attr("cena"));
+                        let kolicina = Number($(this).data("kolicina"));
+
+                        vkupno += cena * kolicina;
+                    });
+
+                    let procent = (vkupno / 5000) * 100;
+
+                    $("#vkupno").text("Вкупно: " + vkupno + " ден.");
+                    $("#iskoristen").text("Искористен буџет: " + procent.toFixed(1) + "%");
+
+                    $("#progress").progressbar("value", Math.min(procent, 100));
+
+                    if (vkupno > 5000) {
+                        alert("Буџетот е надминат за " + (vkupno - 5000) + " денари!");
+                    }
+                }
+
+            }
+        })
+
+        $(".listi").tooltip({
+            items: "li",
+            content: function () {
+                let cena = $(this).attr("cena");
+                let kategorija = $(this).attr("kategorija");
+                return cena + " " + kategorija;
+            }
+        })
+
+        $("#modalen").dialog({
+            autoOpen: false,
+            modal: true,
+            closeOnEscape: false,
+            open: function () {
+                $(this).parent().find(".ui-dialog-titlebar-close ").hide();
+            },
+            buttons: {
+                "Додади": function () {
+                    let kolicina = Number($("#inputKolicina").val());
+
+                    if (kolicina < 1 || kolicina > 10 || !Number.isInteger(kolicina)) {
+                        alert("Внеси количина од 1 до 10!");
+                        return;
+                    }
+
+                    let ime = proizvod.data("ime");
+
+                    proizvod.data("kolicina", kolicina);
+                    proizvod.text(ime + " x" + kolicina);
+
+                    $(this).dialog("close");
+
+                }
+            }
+
+        })
+
+        $("#modalDodaj").dialog({
+            autoOpen: false,
+            modal: true,
+            buttons: {
+                "Додади": function () {
+                    let name = String($("#nameNew").val());
+                    let cena = Number($("#cenaNew").val());
+
+                    if (cena < 1 || !Number.isInteger(cena)) {
+                        name = ""
+                        cena = ""
+
+                        $("#modalDodaj").dialog("close");
+                    }
+
+                    $("<li>").text(name).attr("cena", cena).appendTo("#list1");
+                    $("#modalDodaj").dialog("close");
+
+                    $("#nameNew").val(" ");
+                    $("#cenaNew").val(" ");
+
+
+                }
+            }
+        })
+
+        $(".kopce").click(function () {
+            $("#modalDodaj").dialog("open");
+
+
+        })
+
+
+        $("#list1, #list2").sortable({
+            connectWith: ".listi",
+            dropOnEmpty: true,
+
+            receive: function (event, ui) {
+                if ($(this).attr("id") == "list2") {
+                    proizvod = ui.item;
+
+                    if (proizvod.data("ime") == undefined) {
+                        proizvod.data("ime", proizvod.text());
+                    }
+
+                    $("#inputKolicina").val("");
+
+                    $("#modalen").dialog("open");
+                } else if ($(this).attr("id") == "list1") {
+
+                    ui.item.text(ui.item.data("ime"));
+                    ui.item.removeData("ime");
+                    ui.item.removeData("kolicina");
+                }
+            }
+
+
+        })
+
+
+    })
+</script>
+
+</html>
